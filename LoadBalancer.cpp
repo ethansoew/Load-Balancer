@@ -1,3 +1,7 @@
+/**
+ * @file LoadBalancer.cpp
+ * @brief Implementation of the LoadBalancer class declared in LoadBalancer.h.
+ */
 #include "LoadBalancer.h"
 
 // Thresholds that control when we grow/shrink the server pool.
