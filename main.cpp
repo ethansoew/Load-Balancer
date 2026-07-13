@@ -65,11 +65,23 @@ int main() {
     std::cout << "Initial server counts -> Processing: " << processingLB.getServerCount()
               << ", Streaming: " << streamingLB.getServerCount() << std::endl;
 
+    // Scale incoming request rate with server count instead of a flat chance,
+    // otherwise the queue drains to empty once there are enough servers to
+    // out-process a fixed arrival rate. Requests take 1-20 cycles (avg ~10.5),
+    // so this keeps arrivals roughly in line with how fast servers can work.
+    double avgProcessingTime = 10.5;
+    double arrivalsPerCycle = numServers / avgProcessingTime;
+    int guaranteedArrivals = (int)arrivalsPerCycle;        // e.g. 2.4 -> add 2 every cycle
+    int extraChance = (int)((arrivalsPerCycle - guaranteedArrivals) * 100); // + 40% chance of one more
+
     // Main simulation loop.
     for (int cycle = 1; cycle <= numCycles; cycle++) {
-        // Small chance each cycle that a brand new request shows up live,
-        // simulating real traffic arriving after the initial queue was built.
-        if (rand() % 100 < 10) { // 10% chance per cycle
+        // Add the guaranteed requests, then roll for the leftover fraction
+        // so the average lands on arrivalsPerCycle.
+        for (int i = 0; i < guaranteedArrivals; i++) {
+            router.addRequest(makeRandomRequest());
+        }
+        if (rand() % 100 < extraChance) {
             router.addRequest(makeRandomRequest());
         }
 
